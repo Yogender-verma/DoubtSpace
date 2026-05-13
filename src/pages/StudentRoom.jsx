@@ -60,30 +60,47 @@ export default function StudentRoom({ activeClass, onBack }) {
     };
   }, [selectedNote]);
 
-  const loadNotes = () => {
-    setNotes(noteService.getNotes(activeClass.id));
+  const loadNotes = async () => {
+    try {
+      const data = await noteService.getNotes(activeClass.id);
+      setNotes(data);
+    } catch (err) {
+      console.error("Failed to load notes", err);
+    }
   };
 
-  const loadDoubts = () => {
-    setDoubts(doubtService.getDoubts(activeClass.id));
+  const loadDoubts = async () => {
+    try {
+      const data = await doubtService.getDoubts(activeClass.id);
+      setDoubts(data);
+    } catch (err) {
+      console.error("Failed to load doubts", err);
+    }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!newDoubt.trim()) return;
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      doubtService.postDoubt(activeClass.id, newDoubt);
+    try {
+      await doubtService.postDoubt(activeClass.id, newDoubt);
       setNewDoubt('');
-      loadDoubts();
+      await loadDoubts();
+    } catch (err) {
+      alert("Failed to post doubt. Please try again.");
+    } finally {
       setIsSubmitting(false);
-    }, 500);
+    }
   };
 
-  const handleUpvote = (id) => {
-    doubtService.upvoteDoubt(id);
-    loadDoubts();
+  const handleUpvote = async (id) => {
+    try {
+      await doubtService.upvoteDoubt(id);
+      await loadDoubts();
+    } catch (err) {
+      console.error("Failed to upvote", err);
+    }
   };
 
   const getFileIcon = (type) => {
@@ -151,7 +168,7 @@ export default function StudentRoom({ activeClass, onBack }) {
         .then(res => res.blob())
         .then(blob => {
           // Explicitly set type for PDF if needed
-          const type = note.type === 'pdf' ? 'application/pdf' : blob.type;
+          const type = note.type.toLowerCase() === 'pdf' ? 'application/pdf' : blob.type;
           const blobWithCorrectType = new Blob([blob], { type });
           const blobUrl = URL.createObjectURL(blobWithCorrectType);
           window.open(blobUrl, '_blank');

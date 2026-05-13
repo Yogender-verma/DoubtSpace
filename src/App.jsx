@@ -10,13 +10,13 @@ export default function App() {
   const [activeClass, setActiveClass] = useState(null);
   const [user, setUser] = useState(null); // { type: 'teacher', data: ... }
 
-  const handleJoinClass = (id) => {
-    const cls = classService.getClass(id);
-    if (cls) {
+  const handleJoinClass = async (id) => {
+    try {
+      const cls = await classService.getClass(id);
       setActiveClass(cls);
       setCurrentPage('student-room');
-    } else {
-      alert('Class not found! Try AB1234 (if created)');
+    } catch (error) {
+      alert('Class not found! Try AB1234');
     }
   };
 

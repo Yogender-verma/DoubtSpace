@@ -1,8 +1,8 @@
 import * as pdfjsLib from 'pdfjs-dist';
 
 // Set worker for PDF.js - using a stable fixed version for the demo
-const PDFJS_VERSION = '3.11.174';
-pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
+const PDFJS_VERSION = '5.7.284';
+pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
 
 export const aiService = {
   // Extract text from PDF
@@ -70,7 +70,7 @@ export const aiService = {
     // Artificial delay for "AI Feel"
     await new Promise(resolve => setTimeout(resolve, 2000));
 
-    if (note.type === 'pdf' && note.content) {
+    if (note.type.toLowerCase() === 'pdf' && note.content) {
       try {
         const extractedText = await aiService.extractTextFromPDF(note.content);
         return aiService.summarizeText(extractedText);
@@ -94,8 +94,8 @@ export const aiService = {
   groupDoubts: (doubts) => {
     if (doubts.length < 3) return [];
     return [
-      { topic: "Conceptual Clarity", count: Math.ceil(doubts.length * 0.4), description: "Many students are asking about fundamental definitions." },
-      { topic: "Practical Application", count: Math.floor(doubts.length * 0.3), description: "Questions regarding numerical problems and lab tasks." }
+      { category: "Conceptual Clarity", insight: "Many students are asking about fundamental definitions." },
+      { category: "Practical Application", insight: "Questions regarding numerical problems and lab tasks." }
     ];
   },
 

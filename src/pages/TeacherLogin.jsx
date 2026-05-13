@@ -2,22 +2,28 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { MessageSquare, ArrowLeft } from 'lucide-react';
 import { Button, Input, Card } from '../components/UI';
-import { getDB } from '../services/db';
+import { authService } from '../services/appServices';
 
 export default function TeacherLogin({ onLoginSuccess, onBack }) {
   const [email, setEmail] = useState('teacher@college.edu');
   const [password, setPassword] = useState('password123');
   const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const db = getDB();
-    const teacher = db.teachers.find(t => t.email === email && t.password === password);
+    setIsLoading(true);
+    setError('');
     
-    if (teacher) {
-      onLoginSuccess(teacher);
-    } else {
-      setError('Invalid email or password');
+    try {
+      const response = await authService.login(email, password);
+      if (response.success) {
+        onLoginSuccess(response.teacher);
+      }
+    } catch (err) {
+      setError(err.message || 'Invalid email or password');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -65,8 +71,8 @@ export default function TeacherLogin({ onLoginSuccess, onBack }) {
               error={error}
             />
             
-            <Button className="w-full py-4 text-lg" type="submit">
-              Login to Dashboard
+            <Button className="w-full py-4 text-lg" type="submit" disabled={isLoading}>
+              {isLoading ? 'Logging in...' : 'Login to Dashboard'}
             </Button>
           </form>
 

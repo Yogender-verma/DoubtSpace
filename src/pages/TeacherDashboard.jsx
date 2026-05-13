@@ -33,42 +33,63 @@ export default function TeacherDashboard({ teacher, onLogout }) {
     }
   }, [activeClass]);
 
-  const loadNotes = () => {
-    setNotes(noteService.getNotes(activeClass.id));
-  };
-
-  const loadClasses = () => {
-    const list = classService.getTeacherClasses(teacher.id);
-    setClasses(list);
-    if (list.length > 0 && !activeClass) {
-      setActiveClass(list[0]);
+  const loadNotes = async () => {
+    try {
+      const data = await noteService.getNotes(activeClass.id);
+      setNotes(data);
+    } catch (err) {
+      console.error("Failed to load notes", err);
     }
   };
 
-  const loadDoubts = () => {
-    let list = doubtService.getDoubts(activeClass.id);
-    // Apply AI Urgency Detection
-    list = aiService.detectUrgency(list);
-    setDoubts(list);
-    
-    // Get AI Grouping Insights
-    setAiInsights(aiService.groupDoubts(list));
+  const loadClasses = async () => {
+    try {
+      const list = await classService.getTeacherClasses(teacher.id);
+      setClasses(list);
+      if (list.length > 0 && !activeClass) {
+        setActiveClass(list[0]);
+      }
+    } catch (err) {
+      console.error("Failed to load classes", err);
+    }
   };
 
-  const handleCreateClass = (e) => {
+  const loadDoubts = async () => {
+    try {
+      let list = await doubtService.getDoubts(activeClass.id);
+      // Apply AI Urgency Detection
+      list = aiService.detectUrgency(list);
+      setDoubts(list);
+      
+      // Get AI Grouping Insights
+      setAiInsights(aiService.groupDoubts(list));
+    } catch (err) {
+      console.error("Failed to load doubts", err);
+    }
+  };
+
+  const handleCreateClass = async (e) => {
     e.preventDefault();
-    const created = classService.createClass(teacher.id, newClass.name, newClass.subject);
-    setClasses([...classes, created]);
-    setActiveClass(created);
-    setShowCreateModal(false);
-    setNewClass({ name: '', subject: '' });
+    try {
+      const created = await classService.createClass(teacher.id, newClass.name, newClass.subject);
+      setClasses([...classes, created]);
+      setActiveClass(created);
+      setShowCreateModal(false);
+      setNewClass({ name: '', subject: '' });
+    } catch (err) {
+      alert("Failed to create class.");
+    }
   };
 
-  const handleReply = (doubtId) => {
+  const handleReply = async (doubtId) => {
     if (!replyText[doubtId]) return;
-    doubtService.replyToDoubt(doubtId, teacher.name, replyText[doubtId]);
-    setReplyText({ ...replyText, [doubtId]: '' });
-    loadDoubts();
+    try {
+      await doubtService.replyToDoubt(doubtId, teacher.name, replyText[doubtId]);
+      setReplyText({ ...replyText, [doubtId]: '' });
+      await loadDoubts();
+    } catch (err) {
+      alert("Failed to send reply.");
+    }
   };
 
   const handleFileUpload = async (e) => {
@@ -78,19 +99,12 @@ export default function TeacherDashboard({ teacher, onLogout }) {
     setIsUploading(true);
     
     const reader = new FileReader();
-    reader.onloadend = () => {
+    reader.onloadend = async () => {
       try {
         const fileSize = (file.size / 1024).toFixed(1) + ' KB';
         const fileType = file.name.split('.').pop().toLowerCase();
         
-        // Increased limit to 4.5MB for the demo, but warn about browser storage
-        if (file.size > 4500000) {
-          alert("File is too large for this demo (Max 4.5MB). Real implementations would use S3/Cloudinary.");
-          setIsUploading(false);
-          return;
-        }
-
-        noteService.uploadNote(
+        await noteService.uploadNote(
           activeClass.id, 
           file.name, 
           fileType, 
@@ -98,10 +112,10 @@ export default function TeacherDashboard({ teacher, onLogout }) {
           reader.result
         );
         
-        loadNotes();
+        await loadNotes();
       } catch (error) {
         console.error("File upload error:", error);
-        alert("Upload failed. Browser storage (localStorage) might be full.");
+        alert("Upload failed.");
       } finally {
         setIsUploading(false);
         e.target.value = ''; // Reset input
@@ -114,9 +128,13 @@ export default function TeacherDashboard({ teacher, onLogout }) {
     reader.readAsDataURL(file);
   };
 
-  const handleDeleteNote = (id) => {
-    noteService.deleteNote(id);
-    loadNotes();
+  const handleDeleteNote = async (id) => {
+    try {
+      await noteService.deleteNote(id);
+      await loadNotes();
+    } catch (err) {
+      alert("Failed to delete note.");
+    }
   };
 
   const getFileIcon = (type) => {

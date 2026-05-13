@@ -1,107 +1,85 @@
-import { getDB, saveDB } from './db';
+const API_BASE_URL = 'http://localhost:8080/api';
+
+const handleResponse = async (response) => {
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Network error' }));
+    throw new Error(error.message || 'Something went wrong');
+  }
+  return response.json();
+};
+
+export const authService = {
+  login: async (email, password) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    }));
+  }
+};
 
 export const classService = {
-  createClass: (teacherId, className, subject) => {
-    const db = getDB();
-    const newClass = {
-      id: Math.random().toString(36).substring(2, 8).toUpperCase(),
-      teacherId,
-      name: className,
-      subject,
-      createdAt: new Date().toISOString()
-    };
-    db.classes.push(newClass);
-    saveDB(db);
-    return newClass;
+  createClass: async (teacherId, className, subject) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/classes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teacherId, name: className, subject })
+    }));
   },
 
-  getClass: (classId) => {
-    const db = getDB();
-    return db.classes.find(c => c.id === classId);
+  getClass: async (classId) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/classes/${classId}`));
   },
 
-  getTeacherClasses: (teacherId) => {
-    const db = getDB();
-    return db.classes.filter(c => c.teacherId === teacherId);
+  getTeacherClasses: async (teacherId) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/teachers/${teacherId}/classes`));
   }
 };
 
 export const doubtService = {
-  postDoubt: (classId, content) => {
-    const db = getDB();
-    const newDoubt = {
-      id: Date.now().toString(),
-      classId,
-      content,
-      author: 'Anonymous Student',
-      upvotes: 0,
-      replies: [],
-      isUrgent: false,
-      createdAt: new Date().toISOString()
-    };
-    db.doubts.push(newDoubt);
-    saveDB(db);
-    return newDoubt;
+  postDoubt: async (classId, content) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/doubts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ classId, content })
+    }));
   },
 
-  getDoubts: (classId) => {
-    const db = getDB();
-    return db.doubts
-      .filter(d => d.classId === classId)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  getDoubts: async (classId) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/doubts/${classId}`));
   },
 
-  upvoteDoubt: (doubtId) => {
-    const db = getDB();
-    const doubt = db.doubts.find(d => d.id === doubtId);
-    if (doubt) {
-      doubt.upvotes += 1;
-      saveDB(db);
-    }
-    return doubt;
+  upvoteDoubt: async (doubtId) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/doubts/${doubtId}/upvote`, {
+      method: 'POST'
+    }));
   },
 
-  replyToDoubt: (doubtId, teacherName, content) => {
-    const db = getDB();
-    const doubt = db.doubts.find(d => d.id === doubtId);
-    if (doubt) {
-      doubt.replies.push({
-        id: Date.now().toString(),
-        author: teacherName,
-        content,
-        createdAt: new Date().toISOString()
-      });
-      saveDB(db);
-    }
-    return doubt;
+  replyToDoubt: async (doubtId, teacherName, content) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/doubts/${doubtId}/reply`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ author: teacherName, content })
+    }));
   }
 };
 
 export const noteService = {
-  uploadNote: (classId, fileName, fileType, fileSize, fileContent = null) => {
-    const db = getDB();
-    const newNote = {
-      id: Date.now().toString(),
-      classId,
-      name: fileName,
-      type: fileType,
-      size: fileSize,
-      content: fileContent, // Base64 or null
-      uploadedAt: new Date().toISOString()
-    };
-    db.notes.push(newNote);
-    saveDB(db);
-    return newNote;
+  uploadNote: async (classId, fileName, fileType, fileSize, fileContent = null) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/notes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ classId, name: fileName, type: fileType, size: fileSize, content: fileContent })
+    }));
   },
 
-  getNotes: (classId) => {
-    const db = getDB();
-    return db.notes.filter(n => n.classId === classId);
+  getNotes: async (classId) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/notes/${classId}`));
   },
 
-  deleteNote: (noteId) => {
-    const db = getDB();
-    db.notes = db.notes.filter(n => n.id !== noteId);
-    saveDB(db);
+  deleteNote: async (noteId) => {
+    return handleResponse(await fetch(`${API_BASE_URL}/notes/${noteId}`, {
+      method: 'DELETE'
+    }));
   }
 };
